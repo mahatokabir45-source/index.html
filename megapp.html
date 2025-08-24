@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>💰 Personal Finance Tracker — Protected</title>
+<style>
+  :root{--bg:#f4f6f8;--fg:#1f2937;--card:#ffffff;--primary:#0d6efd;--danger:#dc3545;--muted:#9ca3af;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  .wrap{max-width:1100px;margin:24px auto;padding:16px}
+  .card{background:var(--card);border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.08);padding:16px;margin-bottom:16px}
+  h1,h2,h3{margin:8px 0 12px;text-align:center}
+  .grid{display:grid;gap:12px}
+  .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+  .grid.cols-2{grid-template-columns:repeat(2,1fr)}
+  @media (max-width:900px){.grid.cols-3{grid-template-columns:1fr 1fr}}
+  @media (max-width:640px){.grid.cols-3,.grid.cols-2{grid-template-columns:1fr}}
+  input,select,button{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #e5e7eb;outline:none}
+  button{background:var(--primary);border:none;color:#fff;cursor:pointer;font-weight:600}
+  button.secondary{background:#1118270d;color:#111827}
+  button.danger{background:var(--danger)}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .stat{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;padding:16px;border-radius:12px;background:#fbfbfb}
+  .right{float:right}
+  .hidden{display:none!important}
+  ul.tx{list-style:none;margin:0;padding:0}
+  ul.tx li{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:10px;border-bottom:1px solid #f1f5f9}
+  .pill{padding:4px 8px;border-radius:999px;background:#1118270d;font-size:12px}
+  .income{color:#0ea5e9}
+  .expense{color:#ef4444}
+  .note{color:var(--muted);font-size:12px}
+  .hdr{display:flex;justify-content:space-between;align-items:center}
+  .toast{position:fixed;bottom:16px;right:16px;background:#111827;color:#fff;padding:10px 12px;border-radius:10px;opacity:.96}
+  .auth h2{margin-top:0}
+  .tag{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="auth" class="card auth">
+    <div class="hdr">
+      <h2>💼 Welcome to Your Finance Tracker</h2>
+      <p class="note" style="text-align:center">Track your income & expenses securely</p>
+    </div>
+    <div class="grid cols-2" style="gap:24px">
+      <!-- Sign Up -->
+      <form id="signupForm" class="card" style="padding:24px;background:#f0f9ff;border-radius:16px">
+        <h3 style="text-align:center;color:#1e3a8a;">Create Account</h3>
+        <input id="suUser" placeholder="Username" required />
+        <input id="suPass" type="password" placeholder="Password" required />
+        <button type="submit">Sign Up</button>
+        <p class="note" style="text-align:center;margin-top:8px">
+          Already have an account? 
+          <button id="showLoginBtn" type="button" style="background:none;border:none;color:var(--primary);cursor:pointer;">Log in</button>
+        </p>
+      </form>
+      <!-- Login -->
+      <form id="loginForm" class="card" style="padding:24px;background:#fff7ed;border-radius:16px; display:none;">
+        <h3 style="text-align:center;color:#b45309;">Login</h3>
+        <input id="liUser" placeholder="Username" required />
+        <input id="liPass" type="password" placeholder="Password" required />
+        <button type="submit">Login</button>
+        <p class="note" style="text-align:center;margin-top:8px">
+          New here? 
+          <button id="showSignupBtn" type="button" style="background:none;border:none;color:var(--primary);cursor:pointer;">Sign up</button>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="card hdr">
+      <h1>💰 Personal Finance Tracker</h1>
+      <div class="row">
+        <button id="logoutBtn" class="secondary" type="button">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid cols-3">
+      <div class="card stat">Income: $<span id="totalIncome">0</span></div>
+      <div class="card stat">Expenses: $<span id="totalExpenses">0</span></div>
+      <div class="card stat">Balance: $<span id="balance">0</span></div>
+    </div>
+
+    <div class="grid cols-3">
+      <div class="card stat">This Month Income: $<span id="mIncome">0</span></div>
+      <div class="card stat">This Month Expenses: $<span id="mExpenses">0</span></div>
+      <div class="card stat">This Month Balance: $<span id="mBalance">0</span></div>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h2>Add Transaction</h2>
+        <div class="grid cols-2">
+          <input id="desc" placeholder="Description" />
+          <input id="amount" type="number" placeholder="Amount" />
+        </div>
+        <div class="grid cols-3">
+          <select id="type">
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+          <input id="category" placeholder="Category (or pick)" />
+          <input id="date" type="date" />
+        </div>
+        <div class="row">
+          <label class="tag"><input id="recurring" type="checkbox"/> Recurring monthly</label>
+          <button id="addBtn" type="button">Add</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Manage Categories</h2>
+        <div class="row">
+          <input id="newCategory" placeholder="New category" />
+          <input id="newCategoryColor" type="color" value="#36A2EB"/>
+          <button id="addCatBtn" type="button">Add</button>
+        </div>
+        <div id="catList" class="row"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Filters • Budget • Backup</h2>
+      <div class="grid cols-3">
+        <input id="searchFilter" placeholder="Search description or category" />
+        <div class="row">
+          <input id="budgetInput" type="number" placeholder="Set Monthly Budget" />
+          <button id="setBudgetBtn" type="button">Set</button>
+        </div>
+        <div class="row">
+          <button id="exportBtn" class="secondary" type="button">Export JSON</button>
+          <input id="importFile" type="file" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Transactions</h2>
+      <ul id="transactions" class="tx"></ul>
+    </div>
+
+    <div class="grid cols-3">
+      <div class="card"><canvas id="expenseChart" height="220"></canvas></div>
+      <div class="card"><canvas id="incomeExpenseChart" height="220"></canvas></div>
+      <div class="card"><canvas id="balanceChart" height="220"></canvas></div>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const todayStr=()=>new Date().toISOString().split('T')[0];
+const notify=(t,e)=>{$('toast').textContent=t+(e?' — '+e:'');$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)};
+
+let users=JSON.parse(localStorage.getItem('users')||'{}');
+let currentUser=null;
+
+// Auth toggle
+$('showLoginBtn').onclick=()=>{signupForm.style.display='none';loginForm.style.display='block';}
+$('showSignupBtn').onclick=()=>{loginForm.style.display='none';signupForm.style.display='block';}
+
+$('signupForm').onsubmit=e=>{
+  e.preventDefault();
+  const u=$('suUser').value.trim(),p=$('suPass').value;
+  if(!u||!p) return notify('Enter username & password');
+  if(users[u]) return notify('User already exists');
+  users[u]={password:p,data:{transactions:[],categories:[{name:'General',color:'#FF6384'}],budget:0}};
+  localStorage.setItem('users',JSON.stringify(users));
+  notify('Account created','Login to continue');
+  $('signupForm').reset();
+  signupForm.style.display='none';
+  loginForm.style.display='block';
+}
+
+$('loginForm').onsubmit=e=>{
+  e.preventDefault();
+  const u=$('liUser').value.trim(),p=$('liPass').value;
+  if(!users[u]||users[u].password!==p) return notify('Invalid credentials');
+  currentUser=u;
+  $('auth').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  renderAll();
+}
+
+$('logoutBtn').onclick=()=>{
+  currentUser=null;
+  $('app').classList.add('hidden');
+  $('auth').classList.remove('hidden');
+}
+
+// Data helpers
+const getData=()=>users[currentUser].data;
+const saveUsers=()=>localStorage.setItem('users',JSON.stringify(users));
+function generateID(){return 'id-'+Math.random().toString(36).substr(2,16);}
+
+// Categories
+function renderCategories(){
+  const cats=getData().categories;
+  const wrap=$('catList'); wrap.innerHTML='';
+  cats.forEach((c,i)=>{
+    const btn=document.createElement('button');
+    btn.className='secondary'; btn.style.border=`2px solid ${c.color}`; btn.textContent=c.name;
+    const del=document.createElement('button'); del.className='danger'; del.textContent='×'; del.style.width='42px';
+    del.onclick=()=>{cats.splice(i,1);saveUsers();renderCategories();renderTransactions();renderCharts();}
+    const div=document.createElement('div'); div.className='row'; div.append(btn,del);
+    wrap.appendChild(div);
+  });
+}
+$('addCatBtn').onclick=e=>{
+  const n=$('newCategory').value.trim(),c=$('newCategoryColor').value;
+  if(!n) return notify('Enter category name');
+  getData().categories.push({name:n,color:c}); saveUsers(); $('newCategory').value=''; renderCategories(); renderTransactions(); renderCharts();
+}
+
+// Transactions
+$('addBtn').onclick=e=>{
+  const desc=$('desc').value.trim(),amount=parseFloat($('amount').value),type=$('type').value,cat=$('category').value.trim()||'General',date=$('date').value||todayStr();
+  if(!desc||!amount||isNaN(amount)) return notify('Enter valid data');
+  getData().transactions.push({id:generateID(),desc,amount,type,category:cat,date});
+  saveUsers();
+  $('desc').value=''; $('amount').value=''; $('category').value=''; $('date').value='';
+  renderTransactions(); renderCharts();
+}
+
+function renderTransactions(){
+  const list=$('transactions'); list.innerHTML='';
+  const data=getData(); let income=0,expenses=0,mIncome=0,mExpenses=0;
+  const month=todayStr().slice(0,7);
+  data.transactions.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(tx=>{
+    const li=document.createElement('li');
+    li.innerHTML=`<span>${tx.desc} <span class="pill">${tx.category}</span> <span class="note">${tx.date}</span></span>
+    <span class="${tx.type}">${tx.type==='income'?'+':'-'}$${tx.amount.toFixed(2)}</span>
+    <button class="danger" data-del="${tx.id}">Delete</button>`;
+    list.appendChild(li);
+    if(tx.type==='income'){income+=tx.amount; if(tx.date.startsWith(month)) mIncome+=tx.amount;}
+    else {expenses+=tx.amount; if(tx.date.startsWith(month)) mExpenses+=tx.amount;}
+  });
+  $('totalIncome').textContent=income.toFixed(2);
+  $('totalExpenses').textContent=expenses.toFixed(2);
+  $('balance').textContent=(income-expenses).toFixed(2);
+  $('mIncome').textContent=mIncome.toFixed(2);
+  $('mExpenses').textContent=mExpenses.toFixed(2);
+  $('mBalance').textContent=(mIncome-mExpenses).toFixed(2);
+
+  list.querySelectorAll('button[data-del]').forEach(btn=>{
+    btn.onclick=()=>{const id=btn.getAttribute('data-del'); const arr=getData().transactions; const i=arr.findIndex(t=>t.id===id);
+      if(i>-1){arr.splice(i,1);saveUsers();renderTransactions();renderCharts();}
+    }
+  });
+}
+
+// Charts
+let charts={expense:null,ie:null,balance:null};
+function renderCharts(){
+  const data=getData();
+  const ctx1=$('expenseChart').getContext('2d'),ctx2=$('incomeExpenseChart').getContext('2d'),ctx3=$('balanceChart').getContext('2d');
+  const byCat={}; data.transactions.filter(t=>t.type==='expense').forEach(t=>byCat[t.category]=(byCat[t.category]||0)+t.amount);
+  const eLabels=Object.keys(byCat),eValues=Object.values(byCat);
+  const colors=eLabels.map(l=>(data.categories.find(c=>c.name===l)||{color:'#8884d8'}).color);
+  if(charts.expense) charts.expense.destroy();
+  charts.expense=new Chart(ctx1,{type:'pie',data:{labels:eLabels,datasets:[{data:eValues,backgroundColor:colors}]}});
+
+  const totalIncome=data.transactions.filter(t=>t.type==='income').reduce((a,b)=>a+b.amount,0);
+  const totalExpense=data.transactions.filter(t=>t.type==='expense').reduce((a,b)=>a+b.amount,0);
+  if(charts.ie) charts.ie.destroy();
+  charts.ie=new Chart(ctx2,{type:'bar',data:{labels:['Income','Expenses'],datasets:[{label:'Amount',data:[totalIncome,totalExpense]}]},options:{scales:{y:{beginAtZero:true}}}});
+
+  const sorted=[...data.transactions].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  let running=0,labels=[],vals=[];
+  sorted.forEach(t=>{running+=t.type==='income'?t.amount:-t.amount; labels.push(t.date); vals.push(running);});
+  if(charts.balance) charts.balance.destroy();
+  charts.balance=new Chart(ctx3,{type:'line',data:{labels,datasets:[{label:'Balance',data:vals,tension:.25,fill:false}]},options:{scales:{y:{beginAtZero:true}}}});
+}
+
+function renderAll(){if(!currentUser) return; renderCategories(); renderTransactions(); renderCharts();}
+
+// Backup system
+$('exportBtn').onclick=()=>{
+  if(!currentUser) return notify('No user logged in');
+  const dataStr=JSON.stringify(users[currentUser].data,null,2);
+  const blob=new Blob([dataStr],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=`${currentUser}_backup.json`; a.click(); URL.revokeObjectURL(url);
+  notify('Backup exported');
+}
+
+$('importFile').onchange=e=>{
+  if(!currentUser) return notify('No user logged in');
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const importedData=JSON.parse(reader.result);
+      if(!importedData.transactions||!importedData.categories) throw new Error();
+      users[currentUser].data=importedData; saveUsers(); renderAll(); notify('Backup restored successfully');
+    } catch{ notify('Invalid backup file'); }
+  }
+  reader.readAsText(file);
+}
+
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
